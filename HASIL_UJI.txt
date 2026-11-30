@@ -1,0 +1,16 @@
+Pengujian saat pembuatan paket
+
+test_bad_date: PASS
+test_clean_math: PASS
+test_nota_example: PASS
+test_ocr_separator: PASS
+test_password: PASS
+test_plate_mismatch: PASS
+test_reversed_time: PASS
+test_wrong_netto: PASS
+
+8 tes unit fungsi core dieksekusi langsung, seluruhnya lulus.
+Pemeriksaan ast.parse untuk seluruh berkas Python: lulus.
+Ini bukan hasil menjalankan pytest lengkap/tes server.
+Belum diuji: Google OAuth/Vision/Drive/Sheets, browser kamera, deployment, HTTP authorization end-to-end, uji konkurensi, dan beban.
+JavaScript frontend: node --check lulus (sintaks saja).

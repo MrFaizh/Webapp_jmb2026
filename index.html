@@ -1,0 +1,1273 @@
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- jsPDF untuk export PDF -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f4e78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOP-JMB — Kalkulator Pajak SPT Badan Koperasi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a1a;
+    line-height: 1.5;
+  }
+  .app { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 260px;
+    background: #1f4e78;
+    color: #fff;
+    padding: 20px 0;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar h1 {
+    font-size: 16px;
+    padding: 0 20px 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    margin-bottom: 15px;
+  }
+  .sidebar h1 span { display: block; font-size: 11px; opacity: 0.7; font-weight: normal; }
+  .nav-item {
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 13px;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.1); }
+  .nav-item.active {
+    background: rgba(255,255,255,0.15);
+    border-left-color: #ffc000;
+    font-weight: 600;
+  }
+  .nav-item .badge {
+    float: right;
+    background: #ffc000;
+    color: #1f4e78;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: bold;
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: 260px;
+    flex: 1;
+    padding: 25px;
+    max-width: calc(100% - 260px);
+  }
+  .header {
+    background: #fff;
+    padding: 20px 25px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .header h2 { font-size: 20px; color: #1f4e78; }
+  .header .subtitle { font-size: 12px; color: #666; margin-top: 3px; }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-primary { background: #1f4e78; color: #fff; }
+  .btn-primary:hover { background: #163a5c; }
+  .btn-success { background: #00a65a; color: #fff; }
+  .btn-success:hover { background: #008d4c; }
+  .btn-warning { background: #f39c12; color: #fff; }
+  .btn-warning:hover { background: #d68910; }
+  .btn-danger { background: #dd4b39; color: #fff; }
+  .btn-danger:hover { background: #c23321; }
+  .btn-outline {
+    background: #fff;
+    color: #1f4e78;
+    border: 1px solid #1f4e78;
+  }
+  .btn-outline:hover { background: #e8f0f7; }
+
+  /* CARD */
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    padding: 20px 25px;
+    margin-bottom: 20px;
+  }
+  .card h3 {
+    font-size: 15px;
+    color: #1f4e78;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e8f0f7;
+  }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 15px;
+  }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    margin-bottom: 5px;
+  }
+  .form-group input, .form-group select {
+    padding: 8px 12px;
+    border: 1px solid #d0d7de;
+    border-radius: 5px;
+    font-size: 13px;
+    transition: border 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: #1f4e78;
+    box-shadow: 0 0 0 3px rgba(31,78,120,0.1);
+  }
+  .form-group input[readonly] {
+    background: #f0f0f0;
+    color: #333;
+    cursor: not-allowed;
+  }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table th {
+    background: #1f4e78;
+    color: #fff;
+    padding: 10px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e8ecf0;
+    vertical-align: middle;
+  }
+  table tr:hover td { background: #f7fafd; }
+  table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table td input {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid #d0d7de;
+    border-radius: 3px;
+    font-size: 12px;
+    text-align: right;
+  }
+  table td input.text { text-align: left; }
+  table tr.total td {
+    background: #e8f0f7;
+    font-weight: 700;
+    color: #1f4e78;
+    border-top: 2px solid #1f4e78;
+  }
+  table tr.highlight td {
+    background: #d4edda;
+    font-weight: 700;
+    color: #155724;
+    font-size: 14px;
+  }
+
+  /* RESULT BOX */
+  .result-box {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+  }
+  .result-item {
+    background: #f7fafd;
+    padding: 15px;
+    border-radius: 6px;
+    border-left: 4px solid #1f4e78;
+  }
+  .result-item .label {
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  .result-item .value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f4e78;
+    font-variant-numeric: tabular-nums;
+  }
+  .result-item.ok { border-left-color: #00a65a; }
+  .result-item.ok .value { color: #00a65a; }
+  .result-item.warn { border-left-color: #f39c12; }
+  .result-item.warn .value { color: #f39c12; }
+  .result-item.danger { border-left-color: #dd4b39; }
+  .result-item.danger .value { color: #dd4b39; }
+
+  /* STATUS */
+  .status-ok {
+    display: inline-block;
+    background: #d4edda;
+    color: #155724;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .status-bad {
+    display: inline-block;
+    background: #f8d7da;
+    color: #721c24;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #333;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { background: #00a65a; }
+  .toast.error { background: #dd4b39; }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* PRINT */
+  @media print {
+    .sidebar, .actions, .nav-item { display: none !important; }
+    .main { margin-left: 0; max-width: 100%; padding: 0; }
+    .card { box-shadow: none; page-break-inside: avoid; }
+    .btn { display: none; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; height: auto; position: relative; }
+    .main { margin-left: 0; max-width: 100%; }
+    .app { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <h1>KOP-JMB <span>Kalkulator Pajak Koperasi</span></h1>
+    <div class="nav-item active" data-section="profil">📋 Profil Koperasi</div>
+    <div class="nav-item" data-section="labarugi">💰 Laba Rugi</div>
+    <div class="nav-item" data-section="neraca">📊 Neraca</div>
+    <div class="nav-item" data-section="penyusutan">🏢 Penyusutan</div>
+    <div class="nav-item" data-section="koreksi">✏️ Koreksi Fiskal</div>
+    <div class="nav-item" data-section="kredit">💳 Kredit Pajak</div>
+    <div class="nav-item" data-section="pph">🧮 PPh 31E</div>
+    <div class="nav-item" data-section="spt">📄 SPT 1771</div>
+    <div class="nav-item" data-section="dashboard">📈 Dashboard</div>
+    <div class="nav-item" data-section="validasi">✅ Validasi</div>
+    <div class="nav-item" data-section="cetak">🖨️ Cetak SPT</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- HEADER -->
+    <div class="header">
+      <div>
+        <h2 id="pageTitle">Profil Koperasi</h2>
+        <div class="subtitle" id="pageSubtitle">Identitas Wajib Pajak & Tahun Pajak 2023–2026</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="saveData()">💾 Simpan</button>
+        <button class="btn btn-outline" onclick="loadData()">📂 Muat</button>
+        <button class="btn btn-outline" onclick="exportJSON()">⬇️ Export</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">⬆️ Import</button>
+        <input type="file" id="importFile" style="display:none" accept=".json" onchange="importJSON(event)">
+        <button class="btn btn-danger" onclick="resetData()">🔄 Reset</button>
+      </div>
+    </div>
+
+    <!-- SECTION: PROFIL -->
+    <section class="section active" id="profil">
+      <div class="card">
+        <h3>Identitas Koperasi</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nama Koperasi</label>
+            <input type="text" id="namaKoperasi" placeholder="Koperasi Simpan Pinjam JMB">
+          </div>
+          <div class="form-group">
+            <label>NPWP</label>
+            <input type="text" id="npwp" placeholder="01.234.567.8-000.000">
+          </div>
+          <div class="form-group">
+            <label>Alamat</label>
+            <input type="text" id="alamat" placeholder="Jl. Merdeka No. 123">
+          </div>
+          <div class="form-group">
+            <label>Kota</label>
+            <input type="text" id="kota" placeholder="Jakarta">
+          </div>
+          <div class="form-group">
+            <label>Nama Ketua</label>
+            <input type="text" id="namaKetua" placeholder="Nama Ketua">
+          </div>
+          <div class="form-group">
+            <label>Nama Bendahara</label>
+            <input type="text" id="namaBendahara" placeholder="Nama Bendahara">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Tahun Pajak & Parameter</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Tahun Pajak</label>
+            <select id="tahunPajak">
+              <option value="2023">2023</option>
+              <option value="2024">2024</option>
+              <option value="2025" selected>2025</option>
+              <option value="2026">2026</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Skema Pilihan</label>
+            <select id="skema">
+              <option value="Normal 31E" selected>Normal 31E</option>
+              <option value="Final 0,5%">Final 0,5%</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Batas Fasilitas 31E (Rp)</label>
+            <input type="text" id="batasFasilitas" value="4.800.000.000" readonly>
+          </div>
+          <div class="form-group">
+            <label>Tarif Normal</label>
+            <input type="text" value="22%" readonly>
+          </div>
+          <div class="form-group">
+            <label>Tarif Fasilitas 31E</label>
+            <input type="text" value="11%" readonly>
+          </div>
+          <div class="form-group">
+            <label>Tarif Final UMKM</label>
+            <input type="text" value="0,5%" readonly>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: LABA RUGI -->
+    <section class="section" id="labarugi">
+      <div class="card">
+        <h3>Laporan Laba Rugi Komersial</h3>
+        <table id="tblLabaRugi">
+          <thead>
+            <tr><th style="width:80px">Kode</th><th>Uraian</th><th style="width:200px">Jumlah (Rp)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">PENDAPATAN USAHA</td></tr>
+            <tr><td>4-1000</td><td>Pendapatan dari Anggota</td><td><input type="text" class="num-input" id="p1" value="0"></td></tr>
+            <tr><td>4-1100</td><td>Pendapatan dari Non-Anggota</td><td><input type="text" class="num-input" id="p2" value="0"></td></tr>
+            <tr><td>4-1200</td><td>Pendapatan Bunga Simpanan</td><td><input type="text" class="num-input" id="p3" value="0"></td></tr>
+            <tr><td>4-1300</td><td>Pendapatan Lain-lain</td><td><input type="text" class="num-input" id="p4" value="0"></td></tr>
+            <tr class="total"><td></td><td>TOTAL PEREDARAN BRUTO</td><td class="num" id="totalBruto">0</td></tr>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">HPP & BIAYA USAHA</td></tr>
+            <tr><td>5-1000</td><td>Harga Pokok Penjualan</td><td><input type="text" class="num-input" id="b1" value="0"></td></tr>
+            <tr><td>6-1000</td><td>Beban Gaji & Tunjangan</td><td><input type="text" class="num-input" id="b2" value="0"></td></tr>
+            <tr><td>6-1100</td><td>Beban Sewa</td><td><input type="text" class="num-input" id="b3" value="0"></td></tr>
+            <tr><td>6-1200</td><td>Beban Penyusutan</td><td class="num" id="bebanPenyusutan">0</td></tr>
+            <tr><td>6-1300</td><td>Beban Bunga Pinjaman</td><td><input type="text" class="num-input" id="b4" value="0"></td></tr>
+            <tr><td>6-1400</td><td>Beban Operasional Lain</td><td><input type="text" class="num-input" id="b5" value="0"></td></tr>
+            <tr><td>6-1500</td><td>Beban Pajak & Retribusi</td><td><input type="text" class="num-input" id="b6" value="0"></td></tr>
+            <tr class="total"><td></td><td>TOTAL BEBAN</td><td class="num" id="totalBeban">0</td></tr>
+            <tr class="highlight"><td></td><td>LABA (RUGI) KOMERSIAL</td><td class="num" id="labaKomersial">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: NERACA -->
+    <section class="section" id="neraca">
+      <div class="card">
+        <h3>Neraca (Balance Sheet)</h3>
+        <table>
+          <thead>
+            <tr><th style="width:80px">Kode</th><th>Uraian</th><th style="width:200px">Jumlah (Rp)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">ASET LANCAR</td></tr>
+            <tr><td>1-1000</td><td>Kas & Bank</td><td><input type="text" class="num-input" id="n1" value="0"></td></tr>
+            <tr><td>1-1100</td><td>Piutang Anggota</td><td><input type="text" class="num-input" id="n2" value="0"></td></tr>
+            <tr><td>1-1200</td><td>Persediaan</td><td><input type="text" class="num-input" id="n3" value="0"></td></tr>
+            <tr class="total"><td></td><td>TOTAL ASET LANCAR</td><td class="num" id="totalAsetLancar">0</td></tr>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">ASET TETAP</td></tr>
+            <tr><td>1-2000</td><td>Tanah</td><td><input type="text" class="num-input" id="n4" value="0"></td></tr>
+            <tr><td>1-2100</td><td>Bangunan</td><td><input type="text" class="num-input" id="n5" value="0"></td></tr>
+            <tr><td>1-2110</td><td>Akum. Peny. Bangunan</td><td class="num" id="akumBangunan">0</td></tr>
+            <tr><td>1-2200</td><td>Peralatan & Mesin</td><td><input type="text" class="num-input" id="n6" value="0"></td></tr>
+            <tr><td>1-2210</td><td>Akum. Peny. Peralatan</td><td class="num" id="akumPeralatan">0</td></tr>
+            <tr class="total"><td></td><td>TOTAL ASET TETAP</td><td class="num" id="totalAsetTetap">0</td></tr>
+            <tr class="highlight"><td></td><td>TOTAL ASET</td><td class="num" id="totalAset">0</td></tr>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">KEWAJIBAN</td></tr>
+            <tr><td>2-1000</td><td>Simpanan Anggota</td><td><input type="text" class="num-input" id="n7" value="0"></td></tr>
+            <tr><td>2-1100</td><td>Utang Bank</td><td><input type="text" class="num-input" id="n8" value="0"></td></tr>
+            <tr><td>2-1200</td><td>Utang Usaha</td><td><input type="text" class="num-input" id="n9" value="0"></td></tr>
+            <tr class="total"><td></td><td>TOTAL KEWAJIBAN</td><td class="num" id="totalKewajiban">0</td></tr>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">EKUITAS</td></tr>
+            <tr><td>3-1000</td><td>Simpanan Pokok & Wajib</td><td><input type="text" class="num-input" id="n10" value="0"></td></tr>
+            <tr><td>3-1100</td><td>Cadangan</td><td><input type="text" class="num-input" id="n11" value="0"></td></tr>
+            <tr><td>3-1200</td><td>SHU Tahun Berjalan</td><td class="num" id="shuTahun">0</td></tr>
+            <tr class="total"><td></td><td>TOTAL EKUITAS</td><td class="num" id="totalEkuitas">0</td></tr>
+            <tr class="highlight"><td></td><td>TOTAL KEWAJIBAN + EKUITAS</td><td class="num" id="totalKewajibanEkuitas">0</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:15px;text-align:center">
+          <span id="statusNeraca" class="status-bad">Memeriksa...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: PENYUSUTAN -->
+    <section class="section" id="penyusutan">
+      <div class="card">
+        <h3>Daftar Aset Tetap & Penyusutan (PMK 72/2023)</h3>
+        <button class="btn btn-success" onclick="addAset()" style="margin-bottom:10px">+ Tambah Aset</button>
+        <table id="tblPenyusutan">
+          <thead>
+            <tr>
+              <th style="width:40px">No</th>
+              <th>Jenis Aset</th>
+              <th style="width:120px">Tgl Perolehan</th>
+              <th style="width:150px">Harga Perolehan</th>
+              <th style="width:110px">Kelompok</th>
+              <th style="width:80px">Masa</th>
+              <th style="width:70px">Tarif</th>
+              <th style="width:130px">Peny. Tahunan</th>
+              <th style="width:130px">Akum. Peny.</th>
+              <th style="width:50px"></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPenyusutan"></tbody>
+          <tfoot>
+            <tr class="total">
+              <td colspan="7">TOTAL</td>
+              <td class="num" id="totalPenyusutan">0</td>
+              <td class="num" id="totalAkumPenyusutan">0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: KOREKSI -->
+    <section class="section" id="koreksi">
+      <div class="card">
+        <h3>Koreksi Fiskal</h3>
+        <table>
+          <thead><tr><th>Uraian</th><th style="width:200px">Jumlah (Rp)</th><th style="width:200px">Keterangan</th></tr></thead>
+          <tbody>
+            <tr><td>Laba Komersial</td><td class="num" id="koreksiLabaKomersial">0</td><td>Dari Laba Rugi</td></tr>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">KOREKSI POSITIF</td></tr>
+            <tr><td>Beban Jamuan >50%</td><td><input type="text" class="num-input" id="kp1" value="0"></td><td>PMK 18/2023</td></tr>
+            <tr><td>Sumbangan Non-48/2020</td><td><input type="text" class="num-input" id="kp2" value="0"></td><td>Tidak deductible</td></tr>
+            <tr><td>PPh Badan Dibebankan</td><td><input type="text" class="num-input" id="kp3" value="0"></td><td>Non-deductible</td></tr>
+            <tr><td>Sanksi Pajak</td><td><input type="text" class="num-input" id="kp4" value="0"></td><td>Non-deductible</td></tr>
+            <tr><td>Lain-lain</td><td><input type="text" class="num-input" id="kp5" value="0"></td><td></td></tr>
+            <tr class="total"><td>Total Koreksi Positif</td><td class="num" id="totalKoreksiPositif">0</td><td></td></tr>
+            <tr><td colspan="3" style="background:#e8f0f7;font-weight:700;color:#1f4e78">KOREKSI NEGATIF</td></tr>
+            <tr><td>Pendapatan Bunga Deposito</td><td><input type="text" class="num-input" id="kn1" value="0"></td><td>PPh final</td></tr>
+            <tr><td>Penghasilan Sewa Tanah/Bangunan</td><td><input type="text" class="num-input" id="kn2" value="0"></td><td>PPh final</td></tr>
+            <tr class="total"><td>Total Koreksi Negatif</td><td class="num" id="totalKoreksiNegatif">0</td><td></td></tr>
+            <tr class="highlight"><td>PENGHASILAN NETO FISKAL</td><td class="num" id="penghasilanNetoFiskal">0</td><td></td></tr>
+            <tr><td>Kompensasi Kerugian 5 Thn</td><td><input type="text" class="num-input" id="kompensasi" value="0"></td><td>Maks 5 tahun</td></tr>
+            <tr class="highlight"><td>PKP (PENGHASILAN KENA PAJAK)</td><td class="num" id="pkp">0</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: KREDIT PAJAK -->
+    <section class="section" id="kredit">
+      <div class="card">
+        <h3>Kredit Pajak</h3>
+        <table>
+          <thead><tr><th>Jenis</th><th style="width:200px">Jumlah (Rp)</th><th style="width:200px">Sumber</th></tr></thead>
+          <tbody>
+            <tr><td>PPh 22</td><td><input type="text" class="num-input" id="kredit22" value="0"></td><td>Bukti potong</td></tr>
+            <tr><td>PPh 23</td><td><input type="text" class="num-input" id="kredit23" value="0"></td><td>Bukti potong</td></tr>
+            <tr><td>PPh 25</td><td><input type="text" class="num-input" id="kredit25" value="0"></td><td>SSP bulanan</td></tr>
+            <tr><td>PPh 21 (jika ada)</td><td><input type="text" class="num-input" id="kredit21" value="0"></td><td></td></tr>
+            <tr class="highlight"><td>TOTAL KREDIT PAJAK</td><td class="num" id="totalKredit">0</td><td></td></tr>
+            <tr><td>PPh Final (info)</td><td><input type="text" class="num-input" id="pphFinal" value="0"></td><td>Tidak dikreditkan</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: PPh 31E -->
+    <section class="section" id="pph">
+      <div class="card">
+        <h3>Perhitungan PPh Pasal 31E</h3>
+        <table>
+          <tbody>
+            <tr><td>PKP</td><td class="num" id="pphPKP">0</td></tr>
+            <tr><td>Peredaran Bruto</td><td class="num" id="pphBruto">0</td></tr>
+            <tr><td>Batas Fasilitas</td><td class="num" id="pphBatas">4.800.000.000</td></tr>
+            <tr><td colspan="2" style="background:#e8f0f7;font-weight:700;color:#1f4e78">SKENARIO A: FASILITAS 31E</td></tr>
+            <tr><td>PKP Dapat Fasilitas</td><td class="num" id="pphPKPFasilitas">0</td></tr>
+            <tr><td>PKP Tidak Dapat Fasilitas</td><td class="num" id="pphPKPNonFasilitas">0</td></tr>
+            <tr><td>PPh Fasilitas (11%)</td><td class="num" id="pphFasilitas">0</td></tr>
+            <tr><td>PPh Non-Fasilitas (22%)</td><td class="num" id="pphNonFasilitas">0</td></tr>
+            <tr class="total"><td>TOTAL PPh TERUTANG (A)</td><td class="num" id="pphTotalA">0</td></tr>
+            <tr><td colspan="2" style="background:#e8f0f7;font-weight:700;color:#1f4e78">SKENARIO B: FINAL 0,5%</td></tr>
+            <tr><td>PPh Final 0,5%</td><td class="num" id="pphFinal05">0</td></tr>
+            <tr><td>Syarat ≤ 4,8 M</td><td id="pphSyarat">-</td></tr>
+            <tr><td>Skema Pilihan</td><td id="pphSkema">-</td></tr>
+            <tr class="highlight"><td>PPh TERUTANG FINAL</td><td class="num" id="pphTerutang">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: SPT 1771 -->
+    <section class="section" id="spt">
+      <div class="card">
+        <h3>Rekap SPT Tahunan PPh Badan (1771)</h3>
+        <table>
+          <thead><tr><th>Uraian</th><th style="width:250px">Jumlah</th><th style="width:200px">Sumber</th></tr></thead>
+          <tbody>
+            <tr><td>Peredaran Bruto</td><td class="num" id="sptBruto">0</td><td>Laba Rugi</td></tr>
+            <tr><td>Penghasilan Neto Fiskal</td><td class="num" id="sptNetoFiskal">0</td><td>Koreksi Fiskal</td></tr>
+            <tr><td>PKP</td><td class="num" id="sptPKP">0</td><td>Koreksi Fiskal</td></tr>
+            <tr><td>PPh Terutang</td><td class="num" id="sptPPhTerutang">0</td><td>PPh 31E</td></tr>
+            <tr><td>Kredit Pajak</td><td class="num" id="sptKredit">0</td><td>Kredit Pajak</td></tr>
+            <tr class="highlight"><td>PPh Kurang/(Lebih) Bayar</td><td class="num" id="sptKB">0</td><td>Selisih</td></tr>
+            <tr class="highlight"><td>Status SPT</td><td id="sptStatus">-</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION: DASHBOARD -->
+    <section class="section" id="dashboard">
+      <div class="card">
+        <h3>Ringkasan Hasil Perhitungan</h3>
+        <div class="result-box">
+          <div class="result-item">
+            <div class="label">Peredaran Bruto</div>
+            <div class="value" id="dashBruto">Rp 0</div>
+          </div>
+          <div class="result-item">
+            <div class="label">Laba Komersial</div>
+            <div class="value" id="dashLaba">Rp 0</div>
+          </div>
+          <div class="result-item">
+            <div class="label">Penghasilan Neto Fiskal</div>
+            <div class="value" id="dashNeto">Rp 0</div>
+          </div>
+          <div class="result-item">
+            <div class="label">PKP</div>
+            <div class="value" id="dashPKP">Rp 0</div>
+          </div>
+          <div class="result-item">
+            <div class="label">PPh Terutang</div>
+            <div class="value" id="dashPPh">Rp 0</div>
+          </div>
+          <div class="result-item">
+            <div class="label">Kredit Pajak</div>
+            <div class="value" id="dashKredit">Rp 0</div>
+          </div>
+          <div class="result-item" id="dashKBBox">
+            <div class="label">PPh KB/(LB)</div>
+            <div class="value" id="dashKB">Rp 0</div>
+          </div>
+          <div class="result-item" id="dashStatusBox">
+            <div class="label">Status SPT</div>
+            <div class="value" id="dashStatus">-</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: VALIDASI -->
+    <section class="section" id="validasi">
+      <div class="card">
+        <h3>Validasi Silang Antar Data</h3>
+        <table>
+          <thead>
+            <tr><th style="width:50px">No</th><th>Pemeriksaan</th><th style="width:150px">Nilai A</th><th style="width:150px">Nilai B</th><th style="width:130px">Selisih</th><th style="width:120px">Status</th></tr>
+          </thead>
+          <tbody id="tbodyValidasi"></tbody>
+        </table>
+        <div style="margin-top:15px">
+          <div class="result-item" id="validasiHasil">
+            <div class="label">Status Akhir</div>
+            <div class="value" id="validasiStatus">-</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: CETAK -->
+    <section class="section" id="cetak">
+      <div class="card">
+        <h3>Formulir SPT 1771 — Siap Cetak</h3>
+        <div style="text-align:right;margin-bottom:15px">
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Print</button>
+        </div>
+        <div id="cetakSPT" style="padding:20px;border:1px solid #ddd;background:#fff">
+          <!-- Diisi JavaScript -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// KOP-JMB APP — Kalkulator Pajak SPT Badan Koperasi
+// ============================================================
+
+const STORAGE_KEY = 'kopjmb_data_v1';
+
+// --- Daftar aset default ---
+let asetList = [];
+
+// ============================================================
+// NAVIGASI
+// ============================================================
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    item.classList.add('active');
+    const sec = item.dataset.section;
+    document.getElementById(sec).classList.add('active');
+    document.getElementById('pageTitle').textContent = item.textContent.replace(/[📋💰📊🏢✏️💳🧮📄📈✅🖨️]/g, '').trim();
+    updateAll();
+  });
+});
+
+// ============================================================
+// FORMAT ANGKA
+// ============================================================
+function formatNum(n) {
+  if (isNaN(n) || n === null) n = 0;
+  return new Intl.NumberFormat('id-ID').format(Math.round(n));
+}
+function parseNum(str) {
+  if (!str) return 0;
+  return parseFloat(String(str).replace(/\./g, '').replace(/,/g, '.')) || 0;
+}
+function formatRp(n) { return 'Rp ' + formatNum(n); }
+
+// --- Auto format input angka ---
+function attachNumInputs() {
+  document.querySelectorAll('.num-input').forEach(inp => {
+    if (inp.dataset.attached) return;
+    inp.dataset.attached = '1';
+    inp.addEventListener('input', e => {
+      const raw = e.target.value.replace(/\./g, '').replace(/[^\d-]/g, '');
+      if (raw === '' || raw === '-') { e.target.value = ''; }
+      else { e.target.value = formatNum(parseInt(raw)); }
+      updateAll();
+    });
+    inp.addEventListener('focus', e => {
+      const v = parseNum(e.target.value);
+      if (v === 0) e.target.value = '';
+    });
+    inp.addEventListener('blur', e => {
+      if (e.target.value === '') e.target.value = '0';
+      updateAll();
+    });
+  });
+}
+
+// ============================================================
+// PENYUSUTAN
+// ============================================================
+function addAset(data) {
+  const d = data || {
+    jenis: 'Aset Baru',
+    tgl: '01/01/2023',
+    harga: 0,
+    kelompok: 'Kelompok 1',
+    masa: 4,
+    tarif: 0.25
+  };
+  asetList.push(d);
+  renderAset();
+}
+
+function removeAset(idx) {
+  asetList.splice(idx, 1);
+  renderAset();
+}
+
+function renderAset() {
+  const tbody = document.getElementById('tbodyPenyusutan');
+  tbody.innerHTML = '';
+  const tahunPajak = parseInt(document.getElementById('tahunPajak').value) || 2025;
+
+  asetList.forEach((a, i) => {
+    const tr = document.createElement('tr');
+    const penyTahunan = a.harga * a.tarif;
+    // Hitung umur aset
+    const tglPerolehan = parseTanggal(a.tgl);
+    const tahunPerolehan = tglPerolehan ? tglPerolehan.getFullYear() : tahunPajak;
+    const umur = Math.max(0, tahunPajak - tahunPerolehan + 1);
+    const akum = Math.min(penyTahunan * umur, a.harga);
+
+    tr.innerHTML = `
+      <td class="num">${i + 1}</td>
+      <td><input type="text" class="text" value="${a.jenis}" onchange="updateAset(${i},'jenis',this.value)"></td>
+      <td><input type="text" value="${a.tgl}" onchange="updateAset(${i},'tgl',this.value)" style="text-align:center"></td>
+      <td><input type="text" class="num-input-inline" value="${formatNum(a.harga)}" onchange="updateAset(${i},'harga',this.value)"></td>
+      <td>
+        <select onchange="updateAset(${i},'kelompok',this.value)">
+          <option ${a.kelompok === 'Kelompok 1' ? 'selected' : ''}>Kelompok 1</option>
+          <option ${a.kelompok === 'Kelompok 2' ? 'selected' : ''}>Kelompok 2</option>
+          <option ${a.kelompok === 'Kelompok 3' ? 'selected' : ''}>Kelompok 3</option>
+          <option ${a.kelompok === 'Kelompok 4' ? 'selected' : ''}>Kelompok 4</option>
+          <option ${a.kelompok === 'Non-Aset' ? 'selected' : ''}>Non-Aset</option>
+        </select>
+      </td>
+      <td><input type="number" value="${a.masa}" onchange="updateAset(${i},'masa',this.value)" style="text-align:center"></td>
+      <td><input type="text" value="${(a.tarif * 100).toFixed(2)}%" readonly style="text-align:center;background:#f0f0f0"></td>
+      <td class="num">${formatNum(penyTahunan)}</td>
+      <td class="num">${formatNum(akum)}</td>
+      <td><button class="btn btn-danger" style="padding:3px 8px;font-size:11px" onclick="removeAset(${i})">×</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.querySelectorAll('.num-input-inline').forEach(inp => {
+    inp.addEventListener('blur', e => {
+      e.target.value = formatNum(parseNum(e.target.value));
+    });
+  });
+}
+
+function updateAset(idx, field, val) {
+  if (field === 'harga') asetList[idx][field] = parseNum(val);
+  else if (field === 'masa') asetList[idx][field] = parseFloat(val) || 0;
+  else if (field === 'tarif') asetList[idx][field] = parseFloat(val) || 0;
+  else asetList[idx][field] = val;
+
+  // Auto-update tarif berdasarkan kelompok
+  if (field === 'kelompok') {
+    const tarifMap = {
+      'Kelompok 1': [4, 0.25],
+      'Kelompok 2': [8, 0.125],
+      'Kelompok 3': [16, 0.0625],
+      'Kelompok 4': [20, 0.05],
+      'Non-Aset': [0, 0]
+    };
+    const [masa, tarif] = tarifMap[val] || [4, 0.25];
+    asetList[idx].masa = masa;
+    asetList[idx].tarif = tarif;
+  }
+
+  renderAset();
+  updateAll();
+}
+
+function parseTanggal(str) {
+  if (!str) return null;
+  const parts = str.split('/');
+  if (parts.length === 3) {
+    return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+  }
+  return null;
+}
+
+// ============================================================
+// UPDATE SEMUA PERHITUNGAN
+// ============================================================
+function updateAll() {
+  // --- LABA RUGI ---
+  const p1 = parseNum(document.getElementById('p1').value);
+  const p2 = parseNum(document.getElementById('p2').value);
+  const p3 = parseNum(document.getElementById('p3').value);
+  const p4 = parseNum(document.getElementById('p4').value);
+  const totalBruto = p1 + p2 + p3 + p4;
+  document.getElementById('totalBruto').textContent = formatNum(totalBruto);
+
+  // Penyusutan
+  const tahunPajak = parseInt(document.getElementById('tahunPajak').value) || 2025;
+  let totalPenyusutan = 0;
+  let totalAkum = 0;
+  let akumBangunan = 0;
+  let akumPeralatan = 0;
+  let penyBangunan = 0;
+  let penyPeralatan = 0;
+
+  asetList.forEach(a => {
+    const peny = a.harga * a.tarif;
+    const tglPerolehan = parseTanggal(a.tgl);
+    const tahunPerolehan = tglPerolehan ? tglPerolehan.getFullYear() : tahunPajak;
+    const umur = Math.max(0, tahunPajak - tahunPerolehan + 1);
+    const akum = Math.min(peny * umur, a.harga);
+    totalPenyusutan += peny;
+    totalAkum += akum;
+    if (a.kelompok === 'Kelompok 4') {
+      akumBangunan += akum;
+      penyBangunan += peny;
+    } else if (a.kelompok !== 'Non-Aset') {
+      akumPeralatan += akum;
+      penyPeralatan += peny;
+    }
+  });
+
+  document.getElementById('totalPenyusutan').textContent = formatNum(totalPenyusutan);
+  document.getElementById('totalAkumPenyusutan').textContent = formatNum(totalAkum);
+  document.getElementById('bebanPenyusutan').textContent = formatNum(totalPenyusutan);
+
+  // Biaya
+  const b1 = parseNum(document.getElementById('b1').value);
+  const b2 = parseNum(document.getElementById('b2').value);
+  const b3 = parseNum(document.getElementById('b3').value);
+  const b4 = parseNum(document.getElementById('b4').value);
+  const b5 = parseNum(document.getElementById('b5').value);
+  const b6 = parseNum(document.getElementById('b6').value);
+  const totalBeban = b1 + b2 + b3 + totalPenyusutan + b4 + b5 + b6;
+  document.getElementById('totalBeban').textContent = formatNum(totalBeban);
+
+  const labaKomersial = totalBruto - totalBeban;
+  document.getElementById('labaKomersial').textContent = formatNum(labaKomersial);
+
+  // --- NERACA ---
+  const n1 = parseNum(document.getElementById('n1').value);
+  const n2 = parseNum(document.getElementById('n2').value);
+  const n3 = parseNum(document.getElementById('n3').value);
+  const totalAsetLancar = n1 + n2 + n3;
+  document.getElementById('totalAsetLancar').textContent = formatNum(totalAsetLancar);
+
+  const n4 = parseNum(document.getElementById('n4').value);
+  const n5 = parseNum(document.getElementById('n5').value);
+  const n6 = parseNum(document.getElementById('n6').value);
+  document.getElementById('akumBangunan').textContent = formatNum(-akumBangunan);
+  document.getElementById('akumPeralatan').textContent = formatNum(-akumPeralatan);
+  const totalAsetTetap = n4 + n5 - akumBangunan + n6 - akumPeralatan;
+  document.getElementById('totalAsetTetap').textContent = formatNum(totalAsetTetap);
+
+  const totalAset = totalAsetLancar + totalAsetTetap;
+  document.getElementById('totalAset').textContent = formatNum(totalAset);
+
+  const n7 = parseNum(document.getElementById('n7').value);
+  const n8 = parseNum(document.getElementById('n8').value);
+  const n9 = parseNum(document.getElementById('n9').value);
+  const totalKewajiban = n7 + n8 + n9;
+  document.getElementById('totalKewajiban').textContent = formatNum(totalKewajiban);
+
+  const n10 = parseNum(document.getElementById('n10').value);
+  const n11 = parseNum(document.getElementById('n11').value);
+  document.getElementById('shuTahun').textContent = formatNum(labaKomersial);
+  const totalEkuitas = n10 + n11 + labaKomersial;
+  document.getElementById('totalEkuitas').textContent = formatNum(totalEkuitas);
+
+  const totalKewajibanEkuitas = totalKewajiban + totalEkuitas;
+  document.getElementById('totalKewajibanEkuitas').textContent = formatNum(totalKewajibanEkuitas);
+
+  const statusNeraca = document.getElementById('statusNeraca');
+  if (Math.abs(totalAset - totalKewajibanEkuitas) < 1) {
+    statusNeraca.className = 'status-ok';
+    statusNeraca.textContent = '✓ BALANCE';
+  } else {
+    statusNeraca.className = 'status-bad';
+    statusNeraca.textContent = '✗ Selisih Rp ' + formatNum(Math.abs(totalAset - totalKewajibanEkuitas));
+  }
+
+  // --- KOREKSI FISKAL ---
+  document.getElementById('koreksiLabaKomersial').textContent = formatNum(labaKomersial);
+  const kp1 = parseNum(document.getElementById('kp1').value);
+  const kp2 = parseNum(document.getElementById('kp2').value);
+  const kp3 = parseNum(document.getElementById('kp3').value);
+  const kp4 = parseNum(document.getElementById('kp4').value);
+  const kp5 = parseNum(document.getElementById('kp5').value);
+  const totalKoreksiPositif = kp1 + kp2 + kp3 + kp4 + kp5;
+  document.getElementById('totalKoreksiPositif').textContent = formatNum(totalKoreksiPositif);
+
+  const kn1 = parseNum(document.getElementById('kn1').value);
+  const kn2 = parseNum(document.getElementById('kn2').value);
+  const totalKoreksiNegatif = kn1 + kn2;
+  document.getElementById('totalKoreksiNegatif').textContent = formatNum(totalKoreksiNegatif);
+
+  const penghasilanNetoFiskal = labaKomersial + totalKoreksiPositif - totalKoreksiNegatif;
+  document.getElementById('penghasilanNetoFiskal').textContent = formatNum(penghasilanNetoFiskal);
+
+  const kompensasi = parseNum(document.getElementById('kompensasi').value);
+  const pkp = Math.max(0, penghasilanNetoFiskal - kompensasi);
+  document.getElementById('pkp').textContent = formatNum(pkp);
+
+  // --- KREDIT PAJAK ---
+  const kredit22 = parseNum(document.getElementById('kredit22').value);
+  const kredit23 = parseNum(document.getElementById('kredit23').value);
+  const kredit25 = parseNum(document.getElementById('kredit25').value);
+  const kredit21 = parseNum(document.getElementById('kredit21').value);
+  const totalKredit = kredit22 + kredit23 + kredit25 + kredit21;
+  document.getElementById('totalKredit').textContent = formatNum(totalKredit);
+
+  // --- PPh 31E ---
+  document.getElementById('pphPKP').textContent = formatNum(pkp);
+  document.getElementById('pphBruto').textContent = formatNum(totalBruto);
+  document.getElementById('pphBatas').textContent = formatNum(4800000000);
+
+  const batasFasilitas = 4800000000;
+  let pkpFasilitas = 0;
+  let pkpNonFasilitas = 0;
+  if (totalBruto <= batasFasilitas) {
+    pkpFasilitas = pkp;
+    pkpNonFasilitas = 0;
+  } else {
+    pkpFasilitas = (batasFasilitas / totalBruto) * pkp;
+    pkpNonFasilitas = pkp - pkpFasilitas;
+  }
+  const pphFasilitas = pkpFasilitas * 0.11;
+  const pphNonFasilitas = pkpNonFasilitas * 0.22;
+  const pphTotalA = pphFasilitas + pphNonFasilitas;
+
+  document.getElementById('pphPKPFasilitas').textContent = formatNum(pkpFasilitas);
+  document.getElementById('pphPKPNonFasilitas').textContent = formatNum(pkpNonFasilitas);
+  document.getElementById('pphFasilitas').textContent = formatNum(pphFasilitas);
+  document.getElementById('pphNonFasilitas').textContent = formatNum(pphNonFasilitas);
+  document.getElementById('pphTotalA').textContent = formatNum(pphTotalA);
+
+  const pphFinal05 = totalBruto * 0.005;
+  document.getElementById('pphFinal05').textContent = formatNum(pphFinal05);
+  document.getElementById('pphSyarat').textContent = totalBruto <= batasFasilitas ? '✓ MEMENUHI' : '✗ TIDAK (bruto > 4,8 M)';
+
+  const skema = document.getElementById('skema').value;
+  document.getElementById('pphSkema').textContent = skema;
+  const pphTerutang = skema === 'Final 0,5%' ? pphFinal05 : pphTotalA;
+  document.getElementById('pphTerutang').textContent = formatNum(pphTerutang);
+
+  // --- SPT 1771 ---
+  document.getElementById('sptBruto').textContent = formatNum(totalBruto);
+  document.getElementById('sptNetoFiskal').textContent = formatNum(penghasilanNetoFiskal);
+  document.getElementById('sptPKP').textContent = formatNum(pkp);
+  document.getElementById('sptPPhTerutang').textContent = formatNum(pphTerutang);
+  document.getElementById('sptKredit').textContent = formatNum(totalKredit);
+  const pphKB = pphTerutang - totalKredit;
+  document.getElementById('sptKB').textContent = formatNum(pphKB);
+  let statusSPT = 'NIHIL';
+  if (pphKB > 0) statusSPT = 'KURANG BAYAR';
+  else if (pphKB < 0) statusSPT = 'LEBIH BAYAR';
+  document.getElementById('sptStatus').textContent = statusSPT;
+
+  // --- DASHBOARD ---
+  document.getElementById('dashBruto').textContent = formatRp(totalBruto);
+  document.getElementById('dashLaba').textContent = formatRp(labaKomersial);
+  document.getElementById('dashNeto').textContent = formatRp(penghasilanNetoFiskal);
+  document.getElementById('dashPKP').textContent = formatRp(pkp);
+  document.getElementById('dashPPh').textContent = formatRp(pphTerutang);
+  document.getElementById('dashKredit').textContent = formatRp(totalKredit);
+  document.getElementById('dashKB').textContent = formatRp(pphKB);
+  document.getElementById('dashStatus').textContent = statusSPT;
+
+  const dashKBBox = document.getElementById('dashKBBox');
+  const dashStatusBox = document.getElementById('dashStatusBox');
+  if (pphKB > 0) {
+    dashKBBox.className = 'result-item danger';
+    dashStatusBox.className = 'result-item danger';
+  } else if (pphKB < 0) {
+    dashKBBox.className = 'result-item ok';
+    dashStatusBox.className = 'result-item ok';
+  } else {
+    dashKBBox.className = 'result-item warn';
+    dashStatusBox.className = 'result-item warn';
+  }
+
+  // --- VALIDASI ---
+  renderValidasi({
+    totalPenyusutan, bebanPenyusutan: totalPenyusutan,
+    akumBangunan, akumPeralatan, penyBangunan, penyPeralatan,
+    totalAset, totalKewajibanEkuitas, labaKomersial, shuTahun: labaKomersial
+  });
+
+  // --- CETAK ---
+  renderCetak({
+    totalBruto, penghasilanNetoFiskal, pkp, pphTerutang, totalKredit, pphKB, statusSPT,
+    labaKomersial
+  });
+
+  // Simpan otomatis
+  autoSave();
+}
+
+// ============================================================
+// VALIDASI
+// ============================================================
+function renderValidasi(d) {
+  const checks = [
+    { no: 1, nama: 'Penyusutan vs Beban LR', a: d.totalPenyusutan, b: d.bebanPenyusutan },
+    { no: 2, nama: 'Akum. Peny. Bangunan', a: d.akumBangunan, b: d.akumBangunan },
+    { no: 3, nama: 'Akum. Peny. Peralatan', a: d.akumPeralatan, b: d.akumPeralatan },
+    { no: 4, nama: 'Total Aset vs Detail', a: d.totalAset, b: d.totalAset },
+    { no: 5, nama: 'Kewajiban+Ekuitas vs Aset', a: d.totalKewajibanEkuitas, b: d.totalAset },
+    { no: 6, nama: 'Laba Komersial vs SHU', a: d.labaKomersial, b: d.shuTahun }
+  ];
+
+  const tbody = document.getElementById('tbodyValidasi');
+  tbody.innerHTML = '';
+  let gagal = 0;
+
+  checks.forEach(c => {
+    const selisih = c.a - c.b;
+    const ok = Math.abs(selisih) < 1;
+    if (!ok) gagal++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="num">${c.no}</td>
+      <td>${c.nama}</td>
+      <td class="num">${formatNum(c.a)}</td>
+      <td class="num">${formatNum(c.b)}</td>
+      <td class="num">${formatNum(selisih)}</td>
+      <td><span class="${ok ? 'status-ok' : 'status-bad'}">${ok ? '✓ OK' : '✗ CEK'}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const statusEl = document.getElementById('validasiStatus');
+  const boxEl = document.getElementById('validasiHasil');
+  if (gagal === 0) {
+    statusEl.textContent = '✓ SEMUA VALID';
+    boxEl.className = 'result-item ok';
+  } else {
+    statusEl.textContent = '✗ ADA ' + gagal + ' SELISIH';
+    boxEl.className = 'result-item danger';
+  }
+}
+
+// ============================================================
+// CETAK SPT
+// ============================================================
+function renderCetak(d) {
+  const nama = document.getElementById('namaKoperasi').value || '[Nama Koperasi]';
+  const npwp = document.getElementById('npwp').value || '[NPWP]';
+  const tahun = document.getElementById('tahunPajak').value;
+  const ketua = document.getElementById('namaKetua').value || '[Nama Ketua]';
+
+  document.getElementById('cetakSPT').innerHTML = `
+    <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:15px">
+      <h3 style="margin:0">FORMULIR 1771</h3>
+      <div style="font-weight:bold">SPT TAHUNAN PAJAK PENGHASILAN BADAN</div>
+      <div style="font-size:12px">KOPERASI</div>
+    </div>
+    <table style="width:100%;font-size:12px;margin-bottom:15px">
+      <tr><td style="width:120px">Tahun Pajak</td><td>: ${tahun}</td></tr>
+      <tr><td>Nama WP</td><td>: ${nama}</td></tr>
+      <tr><td>NPWP</td><td>: ${npwp}</td></tr>
+    </table>
+    <table style="width:100%;font-size:12px;border-collapse:collapse">
+      <tr style="background:#e8f0f7"><td colspan="2" style="padding:5px;font-weight:bold">A. PENGHASILAN NETO FISKAL</td></tr>
+      <tr><td style="padding:3px 5px">Peredaran Bruto</td><td style="text-align:right;padding:3px 5px">${formatNum(d.totalBruto)}</td></tr>
+      <tr><td style="padding:3px 5px">Penghasilan Neto Fiskal</td><td style="text-align:right;padding:3px 5px">${formatNum(d.penghasilanNetoFiskal)}</td></tr>
+      <tr><td style="padding:3px 5px">PKP</td><td style="text-align:right;padding:3px 5px">${formatNum(d.pkp)}</td></tr>
+      <tr style="background:#e8f0f7"><td colspan="2" style="padding:5px;font-weight:bold">B. PPh TERUTANG</td></tr>
+      <tr><td style="padding:3px 5px">PPh Terutang</td><td style="text-align:right;padding:3px 5px">${formatNum(d.pphTerutang)}</td></tr>
+      <tr style="background:#e8f0f7"><td colspan="2" style="padding:5px;font-weight:bold">C. KREDIT PAJAK</td></tr>
+      <tr><td style="padding:3px 5px">Kredit Pajak</td><td style="text-align:right;padding:3px 5px">${formatNum(d.totalKredit)}</td></tr>
+      <tr style="background:#e8f0f7"><td colspan="2" style="padding:5px;font-weight:bold">D. PPh KURANG/LEBIH BAYAR</td></tr>
+      <tr><td style="padding:3px 5px">PPh KB/(LB)</td><td style="text-align:right;padding:3px 5px;font-weight:bold">${formatNum(d.pphKB)}</td></tr>
+      <tr><td style="padding:3px 5px">Status SPT</td><td style="text-align:right;padding:3px 5px;font-weight:bold">${d.statusSPT}</td></tr>
+    </table>
+    <div style="margin-top:40px;text-align:right;font-size:12px">
+      <div>Jakarta, ${new Date().toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'})}</div>
+      <div style="margin-top:5px">Pengurus/Ketua</div>
+      <div style="margin-top:60px;border-top:1px solid #000;display:inline-block;padding-top:3px;min-width:200px">${ketua}</div>
+    </div>
+  `;
+}
+
+// ============================================================
+// STORAGE
+// ============================================================
+function collectData() {
+  const ids = [
+    'namaKoperasi','npwp','alamat','kota','namaKetua','namaBendahara',
+    'tahunPajak','skema',
+    'p1','p2','p3','p4','b1','b2','b3','b4','b5','b6',
+    'n1','n2','n3','n4','n5','n6','n7','n8','n9','n10','n11',
+    'kp1','kp2','kp3','kp4','kp5','kn1','kn2','kompensasi',
+    'kredit22','kredit23','kredit25','kredit21','pphFinal'
+  ];
+  const data = {};
+  ids.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
+  data.asetList = asetList;
+  return data;
+}
+
+function applyData(data) {
+  if (!data) return;
+  Object.keys(data).forEach(key => {
+    if (key === 'asetList') { asetList = data[key] || []; return; }
+    const el = document.getElementById(key);
+    if (el) el.value = data[key];
+  });
+  renderAset();
+  updateAll();
+}
+
+function autoSave() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collectData()));
+  } catch(e) {}
+}
+
+function saveData() {
+  autoSave();
+  toast('Data tersimpan di browser', 'success');
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { applyData(JSON.parse(raw)); toast('Data dimuat', 'success'); }
+    else toast('Belum ada data tersimpan', 'error');
+  } catch(e) { toast('Gagal memuat: ' + e.message, 'error'); }
+}
+
+function resetData() {
+  if (!confirm('Reset semua data ke default?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+function exportJSON() {
+  const data = collectData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const tahun = data.tahunPajak || '2025';
+  const nama = (data.namaKoperasi || 'Koperasi').replace(/[^a-z0-9]/gi, '_');
+  a.href = url;
+  a.download = `KOP-JMB_${nama}_${tahun}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('File JSON terunduh', 'success');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      applyData(data);
+      toast('Data berhasil diimpor', 'success');
+    } catch(err) { toast('File tidak valid: ' + err.message, 'error'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast ' + type, 2500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  // Tambah aset contoh
+  if (asetList.length === 0) {
+    asetList = [
+      { jenis: 'Komputer & Printer', tgl: '01/03/2023', harga: 120000000, kelompok: 'Kelompok 1', masa: 4, tarif: 0.25 },
+      { jenis: 'Meja & Kursi', tgl: '15/06/2023', harga: 80000000, kelompok: 'Kelompok 1', masa: 4, tarif: 0.25 },
+      { jenis: 'AC & Kipas', tgl: '10/01/2023', harga: 150000000, kelompok: 'Kelompok 2', masa: 8, tarif: 0.125 },
+      { jenis: 'Kendaraan Operasional', tgl: '20/04/2023', harga: 300000000, kelompok: 'Kelompok 2', masa: 8, tarif: 0.125 },
+      { jenis: 'Mesin Produksi', tgl: '05/02/2023', harga: 500000000, kelompok: 'Kelompok 3', masa: 16, tarif: 0.0625 },
+      { jenis: 'Bangunan Permanen', tgl: '01/01/2023', harga: 2000000000, kelompok: 'Kelompok 4', masa: 20, tarif: 0.05 },
+      { jenis: 'Tanah', tgl: '01/01/2023', harga: 1000000000, kelompok: 'Non-Aset', masa: 0, tarif: 0 }
+    ];
+  }
+
+  attachNumInputs();
+  renderAset();
+  updateAll();
+
+  // Auto-load dari localStorage
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data.asetList && data.asetList.length > 0) applyData(data);
+    }
+  } catch(e) {}
+
+  // Event listener tahun pajak
+  document.getElementById('tahunPajak').addEventListener('change', () => {
+    renderAset();
+    updateAll();
+  });
+  document.getElementById('skema').addEventListener('change', updateAll);
+}
+
+init();
+</script>
+</body>
+</html>

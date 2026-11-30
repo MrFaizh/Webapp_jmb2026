@@ -1,0 +1,19 @@
+13 kasus fungsi inti OFFLINE lulus (fungsi dieksekusi terisolasi dari dependency server).
+test_valid_gps
+test_stale_gps
+test_invalid_coordinates
+test_gps_nan
+test_gps_inaccurate
+test_master_exact
+test_master_unknown
+test_master_duplicate
+test_ocr_source_exact
+test_ocr_source_correction
+test_ocr_missing
+test_categories
+test_server_master_filters_exact_driver_supplier_active_no_wildcard
+
+Sintaks Python: lulus.
+JavaScript node --check: lulus.
+Patch anchor diuji pada fixture kontrak V1 yang diperkecil: lulus.
+Belum ada pengujian server HTTP, Google APIs, Android hardware, atau end-to-end instalasi V1 sebenarnya.
